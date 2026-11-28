@@ -3,26 +3,33 @@
 
 // A tap is a flat set of files that Homebrew reads. This check reads the
 // index of the checkout and refuses an entry that is not a regular file
-// (a symlink, a submodule or any other mode), a path that is not valid
-// UTF-8 or not a plain relative path, and two paths that name the same
-// file on a case-insensitive, normalizing filesystem such as macOS.
+// (a symlink, a submodule or any other mode), a path that is not plain
+// printable ASCII or not a relative path, and two paths that name the same
+// file on a case-insensitive filesystem such as macOS.
+//
+// Rule: every tracked path is printable ASCII (0x20 to 0x7e). Homebrew
+// formula and cask names are ASCII, so nothing legitimate is refused. ASCII
+// has no normalization forms and a single case mapping, so toLowerCase is a
+// complete case fold and two paths collide exactly when their lowercase forms
+// are equal. Unicode folding (ss for U+00DF, U+1E9E and so on) is never needed.
 
 import { spawnSync } from "node:child_process";
 
 const GIT = "/usr/bin/git";
 const REGULAR_MODES: ReadonlySet<string> = new Set(["100644", "100755"]);
-const CONTROL_CHARACTER = /\p{Cc}/u;
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true });
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+
+// Paths come from the pull request: print them escaped so a name cannot add
+// lines or workflow commands to the log.
+function show(value: string): string {
+  return JSON.stringify(value).replace(/[^\x20-\x7e]/g, (character) => `\\x${character.charCodeAt(0).toString(16).padStart(2, "0")}`);
+}
 
 function isPlainRelativePath(path: string): boolean {
-  if (path === "" || path.startsWith("/") || path.includes("\\") || CONTROL_CHARACTER.test(path)) {
+  if (path === "" || path.startsWith("/") || path.includes("\\")) {
     return false;
   }
   return path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
-}
-
-function foldedKey(path: string): string {
-  return path.normalize("NFD").toUpperCase().toLowerCase().normalize("NFD");
 }
 
 function listIndex(): Uint8Array[] {
@@ -46,35 +53,43 @@ function listIndex(): Uint8Array[] {
 
 function violations(records: readonly Uint8Array[]): string[] {
   const found: string[] = [];
-  const seen = new Map<string, string>();
+  const files = new Map<string, string>();
+  const directories = new Map<string, string>();
   for (const record of records) {
-    let text: string;
-    try {
-      text = STRICT_UTF8.decode(record);
-    } catch {
-      found.push(`${JSON.stringify(Buffer.from(record).toString("latin1"))}: path is not valid UTF-8`);
-      continue;
-    }
+    // latin1 maps every byte to one character, so a non-ASCII byte is visible
+    // to the ASCII rule and no byte sequence can be misread as ASCII.
+    const text = Buffer.from(record).toString("latin1");
     const tab = text.indexOf("\t");
     if (tab < 0) {
-      found.push(`unreadable index record: ${JSON.stringify(text)}`);
+      found.push(`unreadable index record: ${show(text)}`);
       continue;
     }
     const [mode = "", , stage = ""] = text.slice(0, tab).split(" ");
     const path = text.slice(tab + 1);
     if (stage !== "0") {
-      found.push(`${path}: unmerged entry (stage ${stage})`);
+      found.push(`${show(path)}: unmerged entry (stage ${show(stage)})`);
     } else if (!REGULAR_MODES.has(mode)) {
-      found.push(`${path}: mode ${mode} is not a regular file`);
+      found.push(`${show(path)}: mode ${show(mode)} is not a regular file`);
+    } else if (!PRINTABLE_ASCII.test(path)) {
+      found.push(`${show(path)}: path is not printable ASCII`);
     } else if (!isPlainRelativePath(path)) {
-      found.push(`${path}: path is not a plain relative path`);
+      found.push(`${show(path)}: path is not a plain relative path`);
     } else {
-      const key = foldedKey(path);
-      const earlier = seen.get(key);
+      const key = path.toLowerCase();
+      const earlier = files.get(key) ?? directories.get(key);
       if (earlier !== undefined && earlier !== path) {
-        found.push(`${path}: names the same file as ${earlier} on a case-insensitive filesystem`);
+        found.push(`${show(path)}: names the same file as ${show(earlier)} on a case-insensitive filesystem`);
       }
-      seen.set(key, path);
+      files.set(key, path);
+      const parts = path.split("/");
+      for (let depth = 1; depth < parts.length; depth += 1) {
+        const directory = parts.slice(0, depth).join("/");
+        const file = files.get(directory.toLowerCase());
+        if (file !== undefined) {
+          found.push(`${show(path)}: lies under ${show(file)}, which is a file on a case-insensitive filesystem`);
+        }
+        directories.set(directory.toLowerCase(), directory);
+      }
     }
   }
   return found;

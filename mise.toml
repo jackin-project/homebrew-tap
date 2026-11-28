@@ -14,6 +14,16 @@ shellcheck = "0.11.0"
 "github:tailrocks/velnor-new" = { version = "tools-v0.1.116", asset_pattern = "velnor-gen-x86_64-unknown-linux-musl.tar.gz", os = ["linux/x64"] }
 "cargo:https://github.com/tailrocks/velnor-new" = { version = "rev:5e3c38d6eca734106e0f2b0e677f9191be26c012", crate = "velnor-gen", os = ["macos"] }
 
+# The checker is the gate, so nothing in the checkout may change how it runs.
+# Bun takes configuration only from the working directory (bunfig.toml and
+# .env, whose values reach the git child process too) and from tsconfig.json.
+# The flags below replace those three inputs with an empty file and turn
+# .env loading off. The realpath test refuses a symlink at the checker or at
+# any directory above it, because the checker would then be another file.
+# Imports in the checker are node: builtins only, so no other file is read.
 [tasks."check:tap-tree"]
 description = "Refuse any tracked entry that is not a regular file at a safe path"
-run = ["test ! -L scripts/check-tap-tree.ts", "bun scripts/check-tap-tree.ts"]
+run = [
+  "test \"$(realpath scripts/check-tap-tree.ts)\" = \"$(pwd -P)/scripts/check-tap-tree.ts\"",
+  "bun --config=/dev/null --tsconfig-override=/dev/null --no-env-file scripts/check-tap-tree.ts",
+]
