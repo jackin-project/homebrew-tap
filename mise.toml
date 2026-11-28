@@ -2,3 +2,17 @@
 lockfile = true
 
 [tools]
+bun = "1.4.5"
+# Workflow linting: the generated Jactionlint job installs these pins.
+jactionlint = "2.6.0"
+shellcheck = "0.11.0"
+# velnor-gen writes the CI workflow. Linux takes the release asset. The
+# release has no macOS asset, so macOS builds the same commit from source.
+# The version here must equal the version in .velnor/rust-ci.lock.
+# Bump both with `velnor-gen pin-helper <version>`.
+"github:tailrocks/velnor-new" = { version = "tools-v0.1.116", asset_pattern = "velnor-gen-*-unknown-linux-musl.tar.gz", os = ["linux"] }
+"cargo:https://github.com/tailrocks/velnor-new" = { version = "rev:5e3c38d6eca734106e0f2b0e677f9191be26c012", crate = "velnor-gen", os = ["macos"] }
+
+[tasks."check:tap-tree"]
+description = "Refuse any tracked entry that is not a regular file at a safe path"
+run = "bun scripts/check-tap-tree.ts"
