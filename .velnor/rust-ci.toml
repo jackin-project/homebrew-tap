@@ -1,8 +1,6 @@
 default_branch = "main"
 runner = "ubuntu-26.04"
 hosted = true
-# The review-completion adapter is hand-written: velnor-gen has no equivalent.
-external_workflows = [".github/workflows/review-completion.yml"]
 
 [[lint]]
 kind = "jactionlint"
