@@ -8,6 +8,8 @@
 
 import { spawnSync } from "node:child_process";
 
+// An absolute path keeps the lookup out of PATH, which a checkout can influence.
+const GIT = "/usr/bin/git";
 const REGULAR_MODES: ReadonlySet<string> = new Set(["100644", "100755"]);
 
 function isSafePath(path: string): boolean {
@@ -25,7 +27,7 @@ function isSafePath(path: string): boolean {
 }
 
 function listIndex(): string[] {
-  const result = spawnSync("git", ["ls-files", "--stage", "-z"], { encoding: "utf8" });
+  const result = spawnSync(GIT, ["ls-files", "--stage", "-z"], { encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(`git ls-files failed: ${result.stderr}`);
   }
