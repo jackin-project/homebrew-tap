@@ -1,0 +1,18 @@
+default_branch = "main"
+runner = "ubuntu-26.04"
+hosted = true
+
+[[lint]]
+kind = "jactionlint"
+config = ".github/jactionlint.yaml"
+
+[[lint]]
+kind = "mise-task"
+id = "tap-tree"
+name = "Tap tree"
+task = "check:tap-tree"
+tools = ["bun"]
+timeout_minutes = 5
+
+[[lint]]
+kind = "generated-check"
