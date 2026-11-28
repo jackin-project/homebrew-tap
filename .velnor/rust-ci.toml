@@ -15,3 +15,6 @@ name = "Tap tree"
 task = "check:tap-tree"
 tools = ["bun"]
 timeout_minutes = 5
+
+[[lint]]
+kind = "generated-check"
