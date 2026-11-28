@@ -22,7 +22,7 @@ function isPlainRelativePath(path: string): boolean {
 }
 
 function foldedKey(path: string): string {
-  return path.normalize("NFC").toLowerCase();
+  return path.normalize("NFD").toUpperCase().toLowerCase().normalize("NFD");
 }
 
 function listIndex(): Uint8Array[] {
