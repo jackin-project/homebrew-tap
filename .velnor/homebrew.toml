@@ -1,0 +1,51 @@
+schema = 1
+bot_app = "jackin-tap-bot"
+
+[[formula]]
+name = "jackin"
+source = "jackin-project/jackin"
+signer = ".github/workflows/release.yml"
+tag = "v{{ version }}"
+bin = "jackin"
+manifest = "crates/jackin/Cargo.toml"
+conflicts_with = ["jackin-preview"]
+linux_packages = ["libsecret-1-0"]
+
+[formula.platforms]
+linux-x64 = "jackin-x86_64-unknown-linux-gnu.tar.gz"
+linux-arm64 = "jackin-aarch64-unknown-linux-gnu.tar.gz"
+macos-arm64 = "jackin-aarch64-apple-darwin.tar.gz"
+macos-x64 = "jackin-x86_64-apple-darwin.tar.gz"
+
+[[formula]]
+name = "jackin-preview"
+source = "jackin-project/jackin"
+signer = ".github/workflows/preview.yml"
+tag = "preview-{{ commit }}"
+channel = "preview"
+bin = "jackin"
+manifest = "crates/jackin/Cargo.toml"
+conflicts_with = ["jackin"]
+linux_packages = ["libsecret-1-0"]
+
+[formula.platforms]
+linux-x64 = "jackin-x86_64-unknown-linux-gnu.tar.gz"
+linux-arm64 = "jackin-aarch64-unknown-linux-gnu.tar.gz"
+macos-arm64 = "jackin-aarch64-apple-darwin.tar.gz"
+macos-x64 = "jackin-x86_64-apple-darwin.tar.gz"
+
+[[cask]]
+name = "jackin-preview"
+source = "jackin-project/jackin"
+signer = ".github/workflows/preview.yml"
+tag = "preview-{{ commit }}"
+channel = "preview"
+app = "Jackin Usage.app"
+display_name = "Jackin Usage"
+desc = "Menu bar usage monitor for jackin"
+homepage = "https://github.com/jackin-project/jackin"
+macos_deployment_target = "15.0"
+caveats = "This preview build is ad-hoc signed and not notarized by Apple. On first launch, macOS Gatekeeper may require removing the quarantine attribute or approving the app in System Settings -> Privacy & Security."
+
+[cask.platforms]
+macos-arm64 = "jackin-usage-app.zip"
