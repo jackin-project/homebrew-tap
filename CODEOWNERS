@@ -1,0 +1,10 @@
+* @donbeave
+/.github/ @donbeave
+/.velnor/ @donbeave
+/CODEOWNERS @donbeave
+/scripts/ @donbeave
+/mise.toml @donbeave
+/mise.lock @donbeave
+/Formula/
+/Casks/
+/README.md

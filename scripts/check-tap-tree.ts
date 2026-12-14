@@ -4,8 +4,10 @@
 // A tap is a flat set of files that Homebrew reads. This check reads the
 // index of the checkout and refuses an entry that is not a regular file
 // (a symlink, a submodule or any other mode), a path that is not plain
-// printable ASCII or not a relative path, and two paths that name the same
-// file on a case-insensitive filesystem such as macOS.
+// printable ASCII or not a relative path, two paths that name the same
+// file on a case-insensitive filesystem such as macOS, and tap metadata files
+// (tap_migrations.json, formula_renames.json, aliases) that redirect formula
+// names.
 //
 // Rule: every tracked path is printable ASCII (0x20 to 0x7e). Homebrew
 // formula and cask names are ASCII, so nothing legitimate is refused. ASCII
@@ -18,6 +20,11 @@ import { spawnSync } from "node:child_process";
 const GIT = "/usr/bin/git";
 const REGULAR_MODES: ReadonlySet<string> = new Set(["100644", "100755"]);
 const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+const REDIRECT_METADATA_NAMES: ReadonlySet<string> = new Set([
+  "tap_migrations.json",
+  "formula_renames.json",
+  "aliases",
+]);
 
 // Paths come from the pull request: print them escaped so a name cannot add
 // lines or workflow commands to the log.
@@ -82,6 +89,9 @@ function violations(records: readonly Uint8Array[]): string[] {
       }
       files.set(key, path);
       const parts = path.split("/");
+      if (REDIRECT_METADATA_NAMES.has((parts[0] ?? "").toLowerCase())) {
+        found.push(`${show(path)}: tap metadata that redirects formula names is not allowed`);
+      }
       for (let depth = 1; depth < parts.length; depth += 1) {
         const directory = parts.slice(0, depth).join("/");
         const file = files.get(directory.toLowerCase());
