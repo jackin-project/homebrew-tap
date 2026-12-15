@@ -7,12 +7,10 @@ rust = "1.100.0"
 # Workflow linting: the generated Jactionlint job installs these pins.
 jactionlint = "2.6.0"
 shellcheck = "0.11.0"
-# velnor-gen writes the CI workflow. Linux takes the release asset. The
-# release has no macOS asset, so macOS builds the same commit from source.
+# velnor-gen writes the CI workflow. The release assets cover Linux and macOS.
 # The version here must equal the version in .velnor/rust-ci.lock.
 # Bump both with `velnor-gen pin-helper <version>`.
-"github:tailrocks/velnor-new" = { version = "tools-v0.1.132", asset_pattern = "velnor-gen-x86_64-unknown-linux-musl.tar.gz", os = ["linux/x64"] }
-"cargo:https://github.com/tailrocks/velnor-new" = { version = "rev:7b632110e179d9ac0998f1be13fd4af3aa34e586", crate = "velnor-gen", os = ["macos"] }
+"github:tailrocks/velnor-new" = { version = "tools-v0.1.133", matching = "velnor-gen", os = ["linux", "macos"] }
 
 # The checker is the gate, so nothing in the checkout may change how it runs.
 # Bun takes configuration only from the working directory (bunfig.toml and
