@@ -15,5 +15,9 @@ cask "jackin-preview" do
 
   app "Jackin Usage.app"
 
-  caveats "This preview build is ad-hoc signed and not notarized by Apple. On first launch, macOS Gatekeeper may require removing the quarantine attribute or approving the app in System Settings -> Privacy & Security."
+  caveats <<~EOS
+    This preview build is ad-hoc signed and not notarized by Apple.
+    On first launch, macOS Gatekeeper may require removing the quarantine attribute
+    or approving the app in System Settings -> Privacy & Security.
+  EOS
 end
