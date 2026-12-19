@@ -10,7 +10,7 @@ shellcheck = "0.11.0"
 # velnor-gen writes the CI workflow. The release assets cover Linux and macOS.
 # The version here must equal the version in .velnor/rust-ci.lock.
 # Bump both with `velnor-gen pin-helper <version>`.
-"github:tailrocks/velnor-new" = { version = "tools-v0.1.133", matching = "velnor-gen", os = ["linux", "macos"] }
+"github:tailrocks/velnor-new" = { version = "tools-v0.1.137", matching = "velnor-gen", os = ["linux", "macos"] }
 
 # The checker is the gate, so nothing in the checkout may change how it runs.
 # Bun takes configuration only from the working directory (bunfig.toml and
